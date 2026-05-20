@@ -1,0 +1,14 @@
+{
+  "name": "oidc-auth-service",
+  "version": "1.0.0",
+  "description": "OIDC-compatible authentication service built from scratch",
+  "scripts": {
+    "start": "node src/server.js",
+    "demo": "node demo/simulate-flow.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "engines": { "node": ">=18" }
+}

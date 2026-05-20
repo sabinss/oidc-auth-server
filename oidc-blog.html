@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OIDC — The Complete Human's Guide to Modern Authentication</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #0b0b10;
+  --bg2:       #13131a;
+  --bg3:       #1a1a24;
+  --border:    rgba(255,255,255,0.08);
+  --border2:   rgba(255,255,255,0.14);
+  --ink:       #ede8df;
+  --ink2:      #a09890;
+  --ink3:      #6b6460;
+  --accent:    #5b8fff;
+  --gold:      #f0c040;
+  --coral:     #ff6b5b;
+  --green:     #4ecb8d;
+  --purple:    #b389f7;
+  --serif:     'DM Serif Display', Georgia, serif;
+  --sans:      'DM Sans', system-ui, sans-serif;
+  --mono:      'JetBrains Mono', 'Cascadia Code', monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.8;-webkit-font-smoothing:antialiased}
+
+/* ── Layout ── */
+.page{max-width:780px;margin:0 auto;padding:0 2rem 8rem}
+.wide{max-width:900px;margin:0 auto;padding:0 2rem}
+
+/* ── Hero ── */
+.hero{padding:5rem 0 4rem;border-bottom:1px solid var(--border)}
+.hero-kicker{font-family:var(--mono);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin-bottom:1.5rem;display:flex;align-items:center;gap:.75rem}
+.hero-kicker::before{content:'';display:block;width:32px;height:1px;background:var(--accent)}
+.hero h1{font-family:var(--serif);font-size:clamp(2.6rem,6vw,4.2rem);line-height:1.1;font-weight:400;margin-bottom:1.2rem;letter-spacing:-.01em}
+.hero h1 em{font-style:italic;color:var(--gold)}
+.hero-sub{font-size:1.15rem;color:var(--ink2);max-width:580px;line-height:1.7;margin-bottom:2rem}
+.hero-tags{display:flex;flex-wrap:wrap;gap:.5rem}
+.tag{font-family:var(--mono);font-size:.7rem;padding:.25rem .75rem;border-radius:100px;border:1px solid;letter-spacing:.05em}
+.tag-blue{border-color:rgba(91,143,255,.4);color:var(--accent);background:rgba(91,143,255,.08)}
+.tag-gold{border-color:rgba(240,192,64,.4);color:var(--gold);background:rgba(240,192,64,.08)}
+.tag-coral{border-color:rgba(255,107,91,.4);color:var(--coral);background:rgba(255,107,91,.08)}
+.tag-green{border-color:rgba(78,203,141,.4);color:var(--green);background:rgba(78,203,141,.08)}
+.tag-purple{border-color:rgba(179,137,247,.4);color:var(--purple);background:rgba(179,137,247,.08)}
+
+/* ── TOC ── */
+.toc{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:2rem 2.5rem;margin:3rem 0}
+.toc-title{font-family:var(--mono);font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;color:var(--ink3);margin-bottom:1.2rem}
+.toc ol{padding-left:1.4rem;columns:2;gap:2rem}
+.toc li{margin-bottom:.55rem;font-size:.9rem;line-height:1.4;break-inside:avoid}
+.toc a{color:var(--ink2);text-decoration:none;transition:color .15s}
+.toc a:hover{color:var(--ink)}
+
+/* ── Section headers ── */
+.section{padding:3.5rem 0 1rem;border-top:1px solid var(--border);margin-top:4rem}
+.section:first-of-type{border-top:none;margin-top:2rem}
+.s-num{font-family:var(--mono);font-size:.7rem;color:var(--ink3);letter-spacing:.12em;display:block;margin-bottom:.6rem}
+.section h2{font-family:var(--serif);font-size:clamp(1.8rem,4vw,2.6rem);font-weight:400;line-height:1.15;margin-bottom:1.2rem}
+h3{font-family:var(--serif);font-size:1.45rem;font-weight:400;margin:2.5rem 0 .8rem;line-height:1.25}
+h4{font-family:var(--sans);font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin:2rem 0 .75rem}
+p{margin-bottom:1.1rem;color:var(--ink);line-height:1.85}
+strong{font-weight:600;color:var(--ink)}
+em{font-style:italic}
+ul,ol{padding-left:1.6rem;margin-bottom:1.1rem}
+li{margin-bottom:.45rem;line-height:1.7;color:var(--ink)}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.82em;background:rgba(91,143,255,.12);border:1px solid rgba(91,143,255,.2);border-radius:4px;padding:.1em .4em;color:#89b8ff}
+
+/* ── Analogy box ── */
+.analogy{background:linear-gradient(135deg,rgba(240,192,64,.06) 0%,rgba(240,192,64,.03) 100%);border:1px solid rgba(240,192,64,.2);border-left:3px solid var(--gold);border-radius:12px;padding:1.5rem 1.8rem;margin:2rem 0}
+.analogy-label{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:.7rem;display:flex;align-items:center;gap:.5rem}
+.analogy p{margin:0;font-size:.95rem;color:var(--ink2);line-height:1.75}
+.analogy p+p{margin-top:.75rem}
+.analogy strong{color:var(--ink)}
+
+/* ── Callout boxes ── */
+.callout{border-radius:12px;padding:1.4rem 1.8rem;margin:2rem 0}
+.callout-label{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:.6rem}
+.callout p{margin:0;font-size:.95rem;line-height:1.75}
+.callout p+p{margin-top:.6rem}
+.c-blue{background:rgba(91,143,255,.07);border:1px solid rgba(91,143,255,.2)}
+.c-blue .callout-label{color:var(--accent)}
+.c-green{background:rgba(78,203,141,.07);border:1px solid rgba(78,203,141,.2)}
+.c-green .callout-label{color:var(--green)}
+.c-red{background:rgba(255,107,91,.07);border:1px solid rgba(255,107,91,.25)}
+.c-red .callout-label{color:var(--coral)}
+.c-purple{background:rgba(179,137,247,.07);border:1px solid rgba(179,137,247,.2)}
+.c-purple .callout-label{color:var(--purple)}
+
+/* ── Pull quote ── */
+.pullquote{border-left:3px solid var(--ink3);padding:.5rem 0 .5rem 1.8rem;margin:2.5rem 0;font-family:var(--serif);font-size:1.3rem;font-style:italic;color:var(--ink2);line-height:1.5}
+
+/* ── Actor cards ── */
+.actor-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.8rem 0}
+.actor-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.3rem 1.5rem;transition:border-color .2s}
+.actor-card:hover{border-color:var(--border2)}
+.actor-num{font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.5rem}
+.actor-name{font-family:var(--serif);font-size:1.2rem;margin-bottom:.5rem;line-height:1.2}
+.actor-body{font-size:.9rem;color:var(--ink2);line-height:1.65;margin:0}
+.a-blue .actor-num{color:var(--accent)}
+.a-blue{border-color:rgba(91,143,255,.15)}
+.a-green .actor-num{color:var(--green)}
+.a-green{border-color:rgba(78,203,141,.15)}
+.a-gold .actor-num{color:var(--gold)}
+.a-gold{border-color:rgba(240,192,64,.15)}
+.a-purple .actor-num{color:var(--purple)}
+.a-purple{border-color:rgba(179,137,247,.15)}
+
+/* ── Flow steps ── */
+.flow{margin:2rem 0;position:relative}
+.flow::before{content:'';position:absolute;left:16px;top:32px;bottom:0;width:1px;background:var(--border2)}
+.flow-step{display:flex;gap:1.2rem;margin-bottom:1.8rem;position:relative}
+.flow-dot{flex-shrink:0;width:33px;height:33px;border-radius:50%;background:var(--bg3);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.72rem;font-weight:600;color:var(--ink2);z-index:1;margin-top:2px}
+.flow-content{flex:1;padding-bottom:.5rem}
+.flow-title{font-weight:600;font-size:1rem;margin-bottom:.35rem;color:var(--ink)}
+.flow-desc{font-size:.9rem;color:var(--ink2);line-height:1.65;margin:0}
+.flow-code{font-family:var(--mono);font-size:.75rem;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:.45rem .8rem;margin-top:.6rem;color:#89b8ff;display:block;overflow-x:auto;white-space:pre}
+.flow-step.highlight .flow-dot{background:rgba(91,143,255,.15);border-color:var(--accent);color:var(--accent)}
+.flow-step.highlight .flow-title{color:var(--accent)}
+
+/* ── Token cards ── */
+.token-row{display:grid;grid-template-columns:1fr;gap:1rem;margin:1.8rem 0}
+.token-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:1.5rem 1.8rem}
+.token-card-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1rem;gap:1rem}
+.token-badge{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;padding:.3rem .8rem;border-radius:100px;border:1px solid;white-space:nowrap}
+.token-name{font-family:var(--serif);font-size:1.3rem;line-height:1.2}
+.token-tagline{font-size:.9rem;color:var(--ink2);margin-bottom:1rem;font-style:italic}
+.token-claims{background:var(--bg);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin:.8rem 0}
+.claim-row{display:flex;gap:.5rem;padding:.5rem .9rem;border-bottom:1px solid var(--border);font-size:.82rem;align-items:baseline}
+.claim-row:last-child{border-bottom:none}
+.claim-key{font-family:var(--mono);color:var(--accent);min-width:130px;flex-shrink:0}
+.claim-val{color:var(--ink2);flex:1;line-height:1.5}
+.token-rule{font-size:.85rem;color:var(--ink2);padding:.6rem 0;border-top:1px solid var(--border);margin-top:.8rem}
+.t-blue .token-badge{border-color:rgba(91,143,255,.4);color:var(--accent);background:rgba(91,143,255,.08)}
+.t-blue{border-color:rgba(91,143,255,.15)}
+.t-green .token-badge{border-color:rgba(78,203,141,.4);color:var(--green);background:rgba(78,203,141,.08)}
+.t-green{border-color:rgba(78,203,141,.15)}
+.t-gold .token-badge{border-color:rgba(240,192,64,.4);color:var(--gold);background:rgba(240,192,64,.08)}
+.t-gold{border-color:rgba(240,192,64,.15)}
+
+/* ── JWT anatomy ── */
+.jwt-box{margin:2rem 0;border-radius:14px;overflow:hidden;border:1px solid var(--border)}
+.jwt-raw{background:var(--bg3);padding:1rem 1.4rem;font-family:var(--mono);font-size:.78rem;line-height:1.8;word-break:break-all}
+.jwt-part-h{color:#7cb7ff} .jwt-dot{color:var(--ink3)} .jwt-part-p{color:#7de0a8} .jwt-part-s{color:#f5c842}
+.jwt-sections{display:grid;grid-template-columns:1fr 1fr 1fr}
+.jwt-section{padding:1.1rem 1.3rem;border-top:1px solid var(--border)}
+.jwt-section:not(:last-child){border-right:1px solid var(--border)}
+.jwt-section-label{font-family:var(--mono);font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.5rem}
+.jwt-section:nth-child(1) .jwt-section-label{color:#7cb7ff}
+.jwt-section:nth-child(2) .jwt-section-label{color:#7de0a8}
+.jwt-section:nth-child(3) .jwt-section-label{color:#f5c842}
+.jwt-section-body{font-size:.82rem;color:var(--ink2);line-height:1.6}
+.jwt-section code{font-size:.78em}
+
+/* ── PKCE visual ── */
+.pkce-flow{margin:2rem 0;display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.pkce-box{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem}
+.pkce-label{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin-bottom:.6rem}
+.pkce-value{font-family:var(--mono);font-size:.8rem;color:var(--accent);word-break:break-all;line-height:1.5}
+.pkce-arrow{display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:var(--ink3)}
+
+/* ── Scope table ── */
+.scope-table{width:100%;border-collapse:collapse;margin:1.5rem 0;font-size:.9rem}
+.scope-table th{text-align:left;padding:.7rem 1rem;background:var(--bg2);border:1px solid var(--border);font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);font-weight:400}
+.scope-table td{padding:.75rem 1rem;border:1px solid var(--border);vertical-align:top;line-height:1.6;color:var(--ink2)}
+.scope-table tr:nth-child(even) td{background:var(--bg2)}
+.scope-name{font-family:var(--mono);color:var(--accent);font-size:.85em}
+
+/* ── Code block ── */
+.code-wrap{margin:1.8rem 0}
+.code-label{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin-bottom:.5rem;display:flex;align-items:center;gap:.5rem}
+.code-label::after{content:'';flex:1;height:1px;background:var(--border)}
+pre{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.5rem 1.8rem;overflow-x:auto;line-height:1.7}
+pre code{background:none;border:none;padding:0;font-size:.83rem;color:#cdd6f4}
+.kw{color:#cba6f7}.str{color:#a6e3a1}.cm{color:#45475a}.fn{color:#89b4fa}
+.num{color:#fab387}.key{color:#89dceb}.op{color:#89dceb}
+
+/* ── Checklist ── */
+.checklist{list-style:none;padding:0;margin:1.2rem 0}
+.checklist li{display:flex;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--border);font-size:.93rem;align-items:flex-start;line-height:1.6}
+.checklist li:last-child{border:none}
+.ci{font-family:var(--mono);font-size:.85rem;flex-shrink:0;margin-top:1px}
+.ci-ok{color:var(--green)}.ci-warn{color:var(--gold)}.ci-must{color:var(--coral)}
+
+/* ── Comparison table ── */
+.cmp-table{width:100%;border-collapse:collapse;margin:1.5rem 0;font-size:.88rem}
+.cmp-table th{background:var(--bg3);padding:.7rem 1.1rem;text-align:left;border:1px solid var(--border);color:var(--ink);font-weight:600;font-size:.82rem}
+.cmp-table td{padding:.75rem 1.1rem;border:1px solid var(--border);color:var(--ink2);vertical-align:top;line-height:1.6}
+.cmp-table tr:hover td{background:rgba(255,255,255,.02)}
+
+/* ── Endpoint list ── */
+.ep-list{margin:1.5rem 0;display:flex;flex-direction:column;gap:.7rem}
+.ep{display:flex;gap:1rem;align-items:flex-start;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem}
+.ep-badge{font-family:var(--mono);font-size:.65rem;font-weight:600;padding:.2rem .6rem;border-radius:5px;flex-shrink:0;margin-top:2px;letter-spacing:.05em}
+.ep-get{background:rgba(78,203,141,.1);color:var(--green);border:1px solid rgba(78,203,141,.2)}
+.ep-post{background:rgba(240,192,64,.1);color:var(--gold);border:1px solid rgba(240,192,64,.2)}
+.ep-path{font-family:var(--mono);font-size:.82rem;color:var(--ink);display:block;margin-bottom:.25rem}
+.ep-desc{font-size:.87rem;color:var(--ink2);line-height:1.55}
+
+/* ── Divider ── */
+.divider{border:none;border-top:1px solid var(--border);margin:3rem 0}
+
+/* ── Responsive ── */
+@media(max-width:640px){
+  .actor-grid,.pkce-flow,.jwt-sections{grid-template-columns:1fr}
+  .toc ol{columns:1}
+  .page{padding:0 1.2rem 5rem}
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+
+<!-- ═══════ HERO ═══════ -->
+<header class="hero">
+  <div class="hero-kicker">Complete Developer Guide</div>
+  <h1>OpenID Connect —<br>Explained for <em>Humans</em></h1>
+  <p class="hero-sub">A complete guide to understanding and implementing OIDC from scratch. Every concept explained with real-world analogies, no jargon left unexplained, working code throughout.</p>
+  <div class="hero-tags">
+    <span class="tag tag-blue">OIDC</span>
+    <span class="tag tag-gold">OAuth 2.0</span>
+    <span class="tag tag-coral">JWT</span>
+    <span class="tag tag-green">PKCE</span>
+    <span class="tag tag-purple">Node.js</span>
+  </div>
+</header>
+
+<!-- TOC -->
+<nav class="toc">
+  <div class="toc-title">Contents</div>
+  <ol>
+    <li><a href="#s1">The problem with passwords</a></li>
+    <li><a href="#s2">What OIDC actually is</a></li>
+    <li><a href="#s3">The four actors</a></li>
+    <li><a href="#s4">Discovery — how apps find each other</a></li>
+    <li><a href="#s5">The Authorization Code Flow</a></li>
+    <li><a href="#s6">The three tokens</a></li>
+    <li><a href="#s7">JWTs unpacked</a></li>
+    <li><a href="#s8">PKCE — the clever security trick</a></li>
+    <li><a href="#s9">Scopes and permissions</a></li>
+    <li><a href="#s10">Implementation walkthrough</a></li>
+    <li><a href="#s11">What to add for production</a></li>
+  </ol>
+</nav>
+
+
+<!-- ═══════ SECTION 1 ═══════ -->
+<div class="section" id="s1">
+  <span class="s-num">01 / 11</span>
+  <h2>The Problem with Passwords</h2>
+
+  <p>Cast your mind back to 2008. A new productivity app called FancyTodo has just launched. On the signup screen it says: <em>"Import your Google contacts to get started — just enter your Gmail username and password below."</em></p>
+
+  <p>You pause. They want your Gmail password? If FancyTodo gets hacked tomorrow — and startups got hacked constantly back then — the attackers would have your Gmail password. Which you also use for your bank. And Amazon. And everything else.</p>
+
+  <p>This wasn't a hypothetical. Apps actually did this. It was called the <strong>password anti-pattern</strong>, and it was everywhere.</p>
+
+  <div class="analogy">
+    <div class="analogy-label">🏨 Analogy — The Hotel Master Key Problem</div>
+    <p>Imagine a hotel where every service — the gym, the spa, the restaurant, the parking garage — required your <em>room key</em> to operate. To access the gym, you hand your room key to the gym staff so they can scan it. To order room service, the waiter needs your room key. If the restaurant loses your key, someone can now walk into your room at 2am.</p>
+    <p>That's obviously insane. Real hotels don't work this way. They issue you a <strong>temporary, scoped keycard</strong> for each service — one for the gym that only works between 6am–10pm, one for the pool. None of them open your room. That's the problem OIDC solves.</p>
+  </div>
+
+  <p>The core issue was that apps had two terrible options when they needed to access a user's data from another service:</p>
+
+  <ul>
+    <li><strong>Ask for the master password</strong> — dangerous. The app gets far more access than it needs and becomes a permanent security liability.</li>
+    <li><strong>Build its own accounts</strong> — annoying. Users now have 73 different passwords. Most will reuse their main one anyway.</li>
+  </ul>
+
+  <p>What the world needed was a standard answer to two questions:</p>
+
+  <ul>
+    <li><strong>"Who is this person?"</strong> — Identity. Authentication.</li>
+    <li><strong>"What are they allowed to do?"</strong> — Authorization. Access control.</li>
+  </ul>
+
+  <p>Those two questions are what OpenID Connect was designed to answer — in a standardized, secure, interoperable way that any developer can implement without reinventing the wheel.</p>
+
+  <div class="callout c-blue">
+    <div class="callout-label">The Stakes</div>
+    <p>Modern applications are distributed systems. A user might log in to your app, which calls three microservices, which each call two more APIs. Every one of those handoffs needs to know: who is this person, and what are they allowed to do? OIDC is the standardized language they use to communicate that.</p>
+  </div>
+</div>
+
+
+<!-- ═══════ SECTION 2 ═══════ -->
+<div class="section" id="s2">
+  <span class="s-num">02 / 11</span>
+  <h2>What OIDC Actually Is</h2>
+
+  <p>Let's untangle the alphabet soup. These terms get used interchangeably, but they're distinct things layered on top of each other:</p>
+
+  <table class="cmp-table">
+    <tr>
+      <th>Technology</th>
+      <th>What it does</th>
+      <th>Think of it as</th>
+    </tr>
+    <tr>
+      <td><strong>OAuth 2.0</strong></td>
+      <td>A framework for delegating access. "App X can read your Google Drive files on your behalf."</td>
+      <td>The hotel keycard <em>system</em></td>
+    </tr>
+    <tr>
+      <td><strong>OpenID Connect</strong></td>
+      <td>OAuth 2.0 + an identity layer. "AND tell me who this user actually is."</td>
+      <td>Keycard system where the card also has a <em>photo ID printed on it</em></td>
+    </tr>
+    <tr>
+      <td><strong>SAML 2.0</strong></td>
+      <td>Older enterprise single sign-on standard. XML-based, more complex, mostly enterprise.</td>
+      <td>The old paper-based visitor badge at a 1990s corporation</td>
+    </tr>
+    <tr>
+      <td><strong>JWT</strong></td>
+      <td>A compact, signed data format for tokens. Not a protocol — just a format.</td>
+      <td>The physical material a keycard is made of</td>
+    </tr>
+  </table>
+
+  <div class="pullquote">"OIDC is OAuth 2.0 with one critical addition: a signed proof of who the user is, not just what they're allowed to access."</div>
+
+  <p>The single thing OIDC adds over OAuth 2.0 is the <strong>ID Token</strong> — a cryptographically signed document that says "I, Google (or whoever), have verified that this person is alice@example.com, with certainty." Your app can verify that document is authentic without ever calling Google again, because the signature proves it hasn't been tampered with.</p>
+
+  <p>If you've ever clicked "Login with Google" or "Continue with GitHub," you've used OIDC. The technology is invisible to users. As developers, we need to understand what's happening under the hood.</p>
+
+  <h3>What OIDC does NOT do</h3>
+
+  <div class="callout c-blue">
+    <div class="callout-label">Important Boundary</div>
+    <p>OIDC handles <strong>authentication</strong> — verifying who someone is. It does not handle <strong>authorization</strong> — deciding what they can do in your specific app. "This is Alice" is OIDC's job. "Alice is an admin who can delete products" is still your job to store and enforce. OIDC tells you the identity. Your app decides the permissions.</p>
+  </div>
+</div>
+
+
+<!-- ═══════ SECTION 3 ═══════ -->
+<div class="section" id="s3">
+  <span class="s-num">03 / 11</span>
+  <h2>The Four Actors</h2>
+
+  <p>Every OIDC interaction is a conversation between four roles. Before reading anything else, internalize these. Every concept from here on is just one of these four actors doing something.</p>
+
+  <div class="actor-grid">
+    <div class="actor-card a-blue">
+      <div class="actor-num">Role 01 — Resource Owner</div>
+      <div class="actor-name">👤 The User</div>
+      <p class="actor-body">The human being. They own their identity and their data. They click "Login with Google." They type their password into the OP's login form — not yours. You never see their credential.</p>
+    </div>
+    <div class="actor-card a-green">
+      <div class="actor-num">Role 02 — OpenID Provider</div>
+      <div class="actor-name">🏛️ The Authority</div>
+      <p class="actor-body">The trusted identity service. Google, Auth0, Microsoft, Keycloak — or the service we built. It authenticates users, manages their accounts, and issues cryptographically signed tokens.</p>
+    </div>
+    <div class="actor-card a-gold">
+      <div class="actor-num">Role 03 — Relying Party</div>
+      <div class="actor-name">🏪 Your App</div>
+      <p class="actor-body">"Relying Party" because it relies on the OP's word. ShopApp in our example. It redirects users to the OP, receives tokens, verifies them, and creates a session. Your frontend + backend.</p>
+    </div>
+    <div class="actor-card a-purple">
+      <div class="actor-num">Role 04 — Resource Server</div>
+      <div class="actor-name">🗄️ Your API</div>
+      <p class="actor-body">Your backend microservice or API. It receives requests with Access Tokens, validates them (using the OP's public key), and decides what data to return. Orders API in our example.</p>
+    </div>
+  </div>
+
+  <div class="analogy">
+    <div class="analogy-label">🏢 Analogy — Office Building Visitor Management</div>
+    <p><strong>Resource Owner = Alice</strong>, a contractor visiting for a meeting. She owns her identity (her government passport).</p>
+    <p><strong>OpenID Provider = Security desk at reception.</strong> They check Alice's passport, believe it, and issue a dated visitor badge stamped with her name and clearance level.</p>
+    <p><strong>Relying Party = The company hosting Alice.</strong> They pre-registered "expect Alice today, let her access the 4th floor." They trust whatever badge reception issues.</p>
+    <p><strong>Resource Servers = Individual rooms, printers, cafeteria.</strong> Each checks her visitor badge. The cafeteria doesn't re-verify her passport — they trust the badge from reception. That's the whole idea: verify once, use many times.</p>
+  </div>
+
+  <p>In the system we built: the OP is our Auth Service on port 3001, the RP is ShopApp (port 3000), and the Resource Server is the Orders API (port 3002). The User is Alice.</p>
+</div>
+
+
+<!-- ═══════ SECTION 4 ═══════ -->
+<div class="section" id="s4">
+  <span class="s-num">04 / 11</span>
+  <h2>Discovery — How Your App Finds the Auth Server</h2>
+
+  <p>Here's a practical question: if ShopApp wants to send users to our Auth Service for login, how does ShopApp know the exact URLs to use? It could hardcode them. But if the Auth Service changes its endpoints, everything breaks.</p>
+
+  <p>OIDC solves this with a <strong>Discovery Document</strong> — a standardized JSON file that every OIDC provider must publish at a fixed, well-known URL:</p>
+
+  <div class="ep-list">
+    <div class="ep">
+      <span class="ep-badge ep-get">GET</span>
+      <div>
+        <span class="ep-path">https://YOUR-AUTH-SERVER/.well-known/openid-configuration</span>
+        <span class="ep-desc">Returns a JSON document advertising every endpoint, supported algorithm, and capability. Your app fetches this once at startup and caches it.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-label">What the discovery document looks like</div>
+    <pre><code>{
+  <span class="key">"issuer"</span>:                 <span class="str">"http://localhost:3001"</span>,
+  <span class="key">"authorization_endpoint"</span>: <span class="str">"http://localhost:3001/authorize"</span>,
+  <span class="key">"token_endpoint"</span>:         <span class="str">"http://localhost:3001/token"</span>,
+  <span class="key">"userinfo_endpoint"</span>:      <span class="str">"http://localhost:3001/userinfo"</span>,
+  <span class="key">"jwks_uri"</span>:               <span class="str">"http://localhost:3001/.well-known/jwks.json"</span>,
+  <span class="key">"scopes_supported"</span>:       [<span class="str">"openid"</span>, <span class="str">"profile"</span>, <span class="str">"email"</span>, <span class="str">"offline_access"</span>],
+  <span class="key">"response_types_supported"</span>: [<span class="str">"code"</span>],
+  <span class="key">"id_token_signing_alg_values_supported"</span>: [<span class="str">"RS256"</span>],
+  <span class="key">"code_challenge_methods_supported"</span>: [<span class="str">"S256"</span>]
+}</code></pre>
+  </div>
+
+  <p>Every field has a standardized name. Google, Auth0, Microsoft, and our homemade service all return the same key names. An OIDC library written to work with Google will automatically work with our service — it just needs to know the issuer URL.</p>
+
+  <div class="analogy">
+    <div class="analogy-label">📖 Analogy — A Restaurant's Online Menu</div>
+    <p>Before you visit a restaurant, you don't call them to ask "do you have vegetarian options? What are your hours? Do you take reservations?" You check their website — same information, standardized format, always at the same kind of URL. The OIDC discovery document is the auth server's "website" — a self-describing page that tells any client everything it needs to know to connect.</p>
+  </div>
+
+  <p>In our implementation, <code>src/routes/discovery.js</code> returns all of this in a single <code>res.json()</code> call. In the demo, Step 1 is always fetching this document first.</p>
+</div>
+
+
+<!-- ═══════ SECTION 5 ═══════ -->
+<div class="section" id="s5">
+  <span class="s-num">05 / 11</span>
+  <h2>The Authorization Code Flow, Step by Step</h2>
+
+  <p>There are several OIDC flows. For server-side applications — which is most apps — the <strong>Authorization Code Flow with PKCE</strong> is the right choice. It's the most secure because actual tokens never pass through the user's browser.</p>
+
+  <div class="analogy">
+    <div class="analogy-label">🎟️ Analogy — Claiming Concert Tickets</div>
+    <p>You bought tickets online. They emailed you a <strong>booking reference number</strong> (the authorization code). That number alone gets you nothing — you can't walk into the venue holding a piece of paper with a number on it.</p>
+    <p>At the box office, you present your <strong>booking reference</strong> AND your <strong>photo ID</strong>. The staff verify both, destroy the reference (so it can't be reused), and hand you physical <strong>wristbands</strong> (the tokens). Now you use the wristbands to access the concert — nobody needs to see your ID again.</p>
+    <p>If someone hacks your email and steals the booking reference, they still can't get wristbands without your photo ID. That's PKCE. We'll explain it more in section 8.</p>
+  </div>
+
+  <h3>The complete 9-step journey</h3>
+  <p>Use case: <strong>Alice opens ShopApp for the first time and clicks "Login with Google."</strong></p>
+
+  <div class="flow">
+    <div class="flow-step">
+      <div class="flow-dot">01</div>
+      <div class="flow-content">
+        <div class="flow-title">Alice clicks "Login" — ShopApp prepares the request</div>
+        <p class="flow-desc">Before redirecting anyone anywhere, ShopApp generates two random secrets and stores them in the user's session. These will be verified later to prove the response belongs to this exact request.</p>
+        <code class="flow-code">state        = "a7f3b2..."  // random, prevents CSRF attacks
+code_verifier = "LKWALyFg..." // random, used for PKCE (section 8)</code>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-dot">02</div>
+      <div class="flow-content">
+        <div class="flow-title">ShopApp redirects Alice's browser to the OP's /authorize endpoint</div>
+        <p class="flow-desc">ShopApp builds a URL with all the parameters the OP needs and redirects the browser to it. This is a browser redirect — ShopApp's server is not involved. The user's browser makes this request directly.</p>
+        <code class="flow-code">GET /authorize
+  ?response_type=code          // we want an auth code
+  &client_id=shop-app          // who is asking
+  &redirect_uri=.../callback   // where to send Alice back
+  &scope=openid profile email  // what data we need
+  &state=a7f3b2                // CSRF protection
+  &code_challenge=QSyD2u...    // PKCE hash
+  &code_challenge_method=S256  // hash algorithm</code>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-dot">03</div>
+      <div class="flow-content">
+        <div class="flow-title">The OP shows a login form — on its own domain</div>
+        <p class="flow-desc">Alice is now on the OP's website, not ShopApp's. She types her username and password directly into the OP's form. ShopApp never sees these credentials. The OP may also show a consent screen listing what ShopApp is asking for.</p>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-dot">04</div>
+      <div class="flow-content">
+        <div class="flow-title">Alice authenticates — the OP issues a short-lived authorization code</div>
+        <p class="flow-desc">The OP verifies Alice's credentials and generates a one-time-use, 10-minute-expiry code. It also stores the PKCE code_challenge for later. Then it redirects Alice's browser back to ShopApp's callback URL.</p>
+        <code class="flow-code">HTTP 302 → https://shopapp.com/callback
+  ?code=Q_50C8HGXVk...  // the authorization code
+  &state=a7f3b2          // echoed back for CSRF check</code>
+      </div>
+    </div>
+
+    <div class="flow-step highlight">
+      <div class="flow-dot">05</div>
+      <div class="flow-content">
+        <div class="flow-title">ShopApp validates the state parameter — CSRF check</div>
+        <p class="flow-desc">Before touching the code, ShopApp checks that the state it received exactly matches what it stored in step 1. If they don't match, someone injected this redirect — abort immediately and show an error. Never skip this check.</p>
+        <code class="flow-code">if (returnedState !== session.storedState) {
+  throw new Error("State mismatch — possible CSRF attack!")
+}</code>
+      </div>
+    </div>
+
+    <div class="flow-step highlight">
+      <div class="flow-dot">06</div>
+      <div class="flow-content">
+        <div class="flow-title">ShopApp's <em>backend server</em> exchanges the code for tokens</div>
+        <p class="flow-desc">This is the pivotal step. ShopApp's backend — not the browser — makes a direct HTTPS POST to the OP's token endpoint. It sends the code, the client_secret (known only to the backend), and the code_verifier (PKCE). The browser is not involved. The client_secret never touches the browser.</p>
+        <code class="flow-code">POST /token
+  grant_type=authorization_code
+  &code=Q_50C8HGXVk...
+  &redirect_uri=.../callback
+  &client_id=shop-app
+  &client_secret=shop-secret-xK9   // stays on the server
+  &code_verifier=LKWALyFg...       // PKCE proof</code>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-dot">07</div>
+      <div class="flow-content">
+        <div class="flow-title">The OP verifies everything and returns three tokens</div>
+        <p class="flow-desc">The OP checks: is the code valid and unused? Does the client_secret match? Does SHA256(code_verifier) equal the stored code_challenge? If all pass, it marks the code as used and responds with the token bundle.</p>
+        <code class="flow-code">{
+  "id_token":      "eyJhbGci...",  // who Alice is
+  "access_token":  "eyJhbGci...",  // what Alice can access
+  "refresh_token": "vTa29vy...",   // to stay logged in
+  "token_type":    "Bearer",
+  "expires_in":    3600
+}</code>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-dot">08</div>
+      <div class="flow-content">
+        <div class="flow-title">ShopApp verifies the ID Token and creates Alice's session</div>
+        <p class="flow-desc">ShopApp verifies the ID Token's signature (using the OP's public key), checks all the claims (iss, aud, exp, nonce), and extracts Alice's identity. Now ShopApp knows for certain who Alice is. It creates a session cookie and she's in.</p>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="flow-dot">09</div>
+      <div class="flow-content">
+        <div class="flow-title">ShopApp calls the Orders API using Alice's Access Token</div>
+        <p class="flow-desc">Every API call includes the Access Token as a Bearer token. The Orders API verifies it locally (using the public key from jwks_uri — no call to the auth service needed) and returns Alice's orders.</p>
+        <code class="flow-code">GET /api/orders
+Authorization: Bearer eyJhbGciOiJSUzI1NiI...</code>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout c-blue">
+    <div class="callout-label">The Key Security Insight</div>
+    <p>Steps 1–5 happen in the browser (visible, potentially interceptable). Steps 6–9 happen server-to-server over HTTPS (private, never visible to the browser or network). The authorization code that travels through the browser is useless without the client_secret and code_verifier — both of which never touch the browser. This separation is the architecture's fundamental security guarantee.</p>
+  </div>
+</div>
+
+
+<!-- ═══════ SECTION 6 ═══════ -->
+<div class="section" id="s6">
+  <span class="s-num">06 / 11</span>
+  <h2>The Three Tokens — and What Each One Is For</h2>
+
+  <p>This is where most developers go wrong. OIDC issues three different tokens, and they are emphatically <em>not</em> interchangeable. Each has a specific audience, purpose, and lifetime. Using the wrong one is a security bug.</p>
+
+  <div class="token-row">
+
+    <div class="token-card t-blue">
+      <div class="token-card-head">
+        <div>
+          <div class="token-name">ID Token</div>
+          <div class="token-tagline">"Here is proof of who this person is."</div>
+        </div>
+        <span class="token-badge">For your app</span>
+      </div>
+      <p style="font-size:.92rem;color:var(--ink2);margin-bottom:1rem">A JWT signed by the OP that tells your Relying Party who the user is. Read it once to establish a session. Never send it to an API.</p>
+      <div class="token-claims">
+        <div class="claim-row"><span class="claim-key">"iss"</span><span class="claim-val">Who signed this — the OP's URL. Must match what you expect.</span></div>
+        <div class="claim-row"><span class="claim-key">"sub"</span><span class="claim-val">The user's stable, permanent, unique ID. Never reused. Use this as your user PK.</span></div>
+        <div class="claim-row"><span class="claim-key">"aud"</span><span class="claim-val">Who this token is FOR. Must equal your client_id. If it doesn't, reject it.</span></div>
+        <div class="claim-row"><span class="claim-key">"exp"</span><span class="claim-val">Expiry timestamp (Unix seconds). Short-lived — typically 1 hour.</span></div>
+        <div class="claim-row"><span class="claim-key">"nonce"</span><span class="claim-val">Echoed back from your request. Prevents replay attacks. Always verify it matches.</span></div>
+        <div class="claim-row"><span class="claim-key">"email"</span><span class="claim-val">User's email address — only if you requested the email scope.</span></div>
+        <div class="claim-row"><span class="claim-key">"name"</span><span class="claim-val">Full display name — only if you requested the profile scope.</span></div>
+      </div>
+      <div class="token-rule">
+        <div class="analogy-label" style="font-size:.65rem;margin-bottom:.3rem">📜 Analogy — a notarized birth certificate</div>
+        A birth certificate proves who you are, signed by a trusted authority. But you don't hand it to every bouncer and barista you encounter — you read it once to understand who the person is, then move on. The ID Token is the same. Read it to learn the user's identity, then use your own session management from there.
+      </div>
+    </div>
+
+    <div class="token-card t-green">
+      <div class="token-card-head">
+        <div>
+          <div class="token-name">Access Token</div>
+          <div class="token-tagline">"This bearer has permission to do these things."</div>
+        </div>
+        <span class="token-badge">For your APIs</span>
+      </div>
+      <p style="font-size:.92rem;color:var(--ink2);margin-bottom:1rem">Sent as <code>Authorization: Bearer &lt;token&gt;</code> with every API request. The Resource Server validates it. Never use this to identify who the user is — use the <code>sub</code> claim only as a user reference, not for identity decisions.</p>
+      <div class="token-claims">
+        <div class="claim-row"><span class="claim-key">"aud"</span><span class="claim-val">The API's URL — NOT the client_id. The Orders API validates this equals its own URL.</span></div>
+        <div class="claim-row"><span class="claim-key">"scope"</span><span class="claim-val">"openid profile email offline_access" — what this token is allowed to do.</span></div>
+        <div class="claim-row"><span class="claim-key">"jti"</span><span class="claim-val">Unique token ID. Used for revocation — revoke by storing this in a blocklist.</span></div>
+        <div class="claim-row"><span class="claim-key">"client_id"</span><span class="claim-val">Which app requested this token. Useful for auditing and per-client rate limiting.</span></div>
+        <div class="claim-row"><span class="claim-key">"exp"</span><span class="claim-val">Short-lived — 1 hour typical. Forces regular renewal, limiting stolen-token damage window.</span></div>
+      </div>
+      <div class="token-rule">
+        <div class="analogy-label" style="font-size:.65rem;margin-bottom:.3rem">🎫 Analogy — a concert wristband</div>
+        Once you're inside, you stop showing your ticket — you show the wristband. It says "VIP" or "General Admission." Nobody needs your name — they just check the band. The Access Token works the same. Your API reads the <code>scope</code> to know what's permitted. It doesn't care about the user's name.
+      </div>
+    </div>
+
+    <div class="token-card t-gold">
+      <div class="token-card-head">
+        <div>
+          <div class="token-name">Refresh Token</div>
+          <div class="token-tagline">"Use this to get a new access token without asking the user again."</div>
+        </div>
+        <span class="token-badge">For your backend only</span>
+      </div>
+      <p style="font-size:.92rem;color:var(--ink2);margin-bottom:1rem">An opaque string (not a JWT) stored in the OP's database. When the access token expires, your backend quietly exchanges the refresh token for a new one. Users stay logged in without re-authenticating.</p>
+      <div class="token-claims">
+        <div class="claim-row"><span class="claim-key">Format</span><span class="claim-val">Opaque random string — not a JWT. The meaning lives in the OP's database, not in the token itself.</span></div>
+        <div class="claim-row"><span class="claim-key">Lifetime</span><span class="claim-val">Days to weeks. Significantly longer than access tokens.</span></div>
+        <div class="claim-row"><span class="claim-key">Rotation</span><span class="claim-val">Best practice: each refresh token is single-use. A new one is issued on every refresh. Stolen old tokens become worthless.</span></div>
+        <div class="claim-row"><span class="claim-key">Scope needed</span><span class="claim-val">Only issued when you request <code>offline_access</code> scope. Not all apps need it.</span></div>
+      </div>
+      <div class="token-rule">
+        <div class="analogy-label" style="font-size:.65rem;margin-bottom:.3rem">🏋️ Analogy — a gym membership card</div>
+        Your daily gym visit token expires at midnight. But your annual membership card lives in your wallet. Every visit, the card generates a fresh daily token. If you forget your daily token mid-workout, the membership card gets you a new one immediately. No reapplication, no friction.
+      </div>
+    </div>
+
+  </div>
+
+  <div class="callout c-red">
+    <div class="callout-label">⚠️ The Critical Rule — Never Swap Tokens</div>
+    <p>The ID Token has <code>aud: "shop-app"</code>. If you send it to the Orders API, the API will reject it because its audience doesn't match. This is intentional security design — each token is cryptographically bound to exactly one receiver. Sending the wrong token to the wrong place is a bug, not a workaround.</p>
+  </div>
+
+  <table class="cmp-table" style="margin-top:2rem">
+    <tr><th></th><th>ID Token</th><th>Access Token</th><th>Refresh Token</th></tr>
+    <tr><td><strong>Addressed to</strong></td><td>Your app (client_id)</td><td>Your API (API URL)</td><td>The OP's /token endpoint</td></tr>
+    <tr><td><strong>Format</strong></td><td>JWT always</td><td>JWT or opaque string</td><td>Opaque string always</td></tr>
+    <tr><td><strong>Lifetime</strong></td><td>~1 hour</td><td>~1 hour</td><td>Days to weeks</td></tr>
+    <tr><td><strong>Purpose</strong></td><td>Know who the user is</td><td>Call protected APIs</td><td>Get new access tokens silently</td></tr>
+    <tr><td><strong>Never send to</strong></td><td>APIs</td><td>Other relying parties</td><td>Anyone except the OP</td></tr>
+  </table>
+</div>
+
+
+<!-- ═══════ SECTION 7 ═══════ -->
+<div class="section" id="s7">
+  <span class="s-num">07 / 11</span>
+  <h2>JWTs Unpacked — the Token Format</h2>
+
+  <p>Both the ID Token and Access Token are <strong>JWTs</strong> — JSON Web Tokens. A JWT is just a way to encode JSON data in a URL-safe format with a cryptographic signature glued on. Nothing magical. Let's open one up.</p>
+
+  <div class="jwt-box">
+    <div class="jwt-raw">
+      <span class="jwt-part-h">eyJhbGciOiJSUzI1NiIsImtpZCI6Im9pZGMta2V5LTEifQ</span><span class="jwt-dot">.</span><span class="jwt-part-p">eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjMwMDEiLCJzdWIiOiJ1c2VyLWFsaWNlIiwiYXVkIjoic2hvcC1hcHAiLCJuYW1lIjoiQWxpY2UgU21pdGgiLCJlbWFpbCI6ImFsaWNlQGV4YW1wbGUuY29tIiwiZXhwIjoxNzE0MDAzNjAwfQ</span><span class="jwt-dot">.</span><span class="jwt-part-s">SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c</span>
+    </div>
+    <div class="jwt-sections">
+      <div class="jwt-section">
+        <div class="jwt-section-label">Part 1 — Header</div>
+        <div class="jwt-section-body">Algorithm and key ID.<br><code>{"alg":"RS256","kid":"oidc-key-1"}</code><br><br>Tells verifiers which algorithm to use and which public key to look up in <code>/jwks.json</code>.</div>
+      </div>
+      <div class="jwt-section">
+        <div class="jwt-section-label">Part 2 — Payload</div>
+        <div class="jwt-section-body">The actual data (claims).<br><code>{"iss":"...","sub":"user-alice","aud":"shop-app","name":"Alice Smith",...}</code><br><br>Base64url-encoded — <em>not encrypted</em>. Anyone can read this.</div>
+      </div>
+      <div class="jwt-section">
+        <div class="jwt-section-label">Part 3 — Signature</div>
+        <div class="jwt-section-body">Cryptographic proof.<br><code>RSA256(header + "." + payload, privateKey)</code><br><br>Created with the OP's private key. Only the OP can create this. Anyone with the public key can verify it.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout c-blue" style="margin-top:1.5rem">
+    <div class="callout-label">⚡ The Most Common Misconception</div>
+    <p>The JWT payload is <strong>not encrypted</strong>. It is base64url-encoded, which anyone can decode in two seconds. The protection is <em>integrity</em>, not <em>confidentiality</em>. If you modify even one character of the payload, the signature check fails — making tampering detectable. But the content itself (name, email, etc.) is readable by anyone who holds the token. Never put secrets in a JWT.</p>
+  </div>
+
+  <h3>How RS256 signing works in plain English</h3>
+
+  <p>Our Auth Service generates an RSA key pair at startup — two mathematically linked numbers:</p>
+
+  <ul>
+    <li><strong>Private key</strong> — kept secret on the auth server. Used to <em>sign</em> tokens. Never shared, never transmitted, never exposed.</li>
+    <li><strong>Public key</strong> — published openly at <code>/.well-known/jwks.json</code>. Used by anyone to <em>verify</em> that a token was signed by the private key. Safe to share with the entire world.</li>
+  </ul>
+
+  <div class="analogy">
+    <div class="analogy-label">🖊️ Analogy — A Royal Wax Seal</div>
+    <p>The king has a unique signet ring (private key). Every royal decree gets his wax seal stamped on it. Anyone in the kingdom who has seen the king's seal before (public key) can verify: "yes, this is the real king's seal." If someone tampers with the decree's words, the seal breaks — the wax doesn't match anymore. Only the king can create a new valid seal.</p>
+    <p>The beautiful result: your Orders API can verify that a token came from our Auth Service by checking the signature against the public key, <strong>with no network call back to the Auth Service.</strong> Tokens are self-validating.</p>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-label">Generating the RSA key pair in Node.js (src/keys.js)</div>
+    <pre><code><span class="kw">const</span> { privateKey, publicKey } = crypto.<span class="fn">generateKeyPairSync</span>(<span class="str">'rsa'</span>, {
+  modulusLength: <span class="num">2048</span>,
+  publicKeyEncoding:  { type: <span class="str">'spki'</span>,  format: <span class="str">'pem'</span> },
+  privateKeyEncoding: { type: <span class="str">'pkcs8'</span>, format: <span class="str">'pem'</span> },
+});
+
+<span class="cm">// Export public key as JWK so any service can use it to verify tokens</span>
+<span class="kw">const</span> { n, e } = crypto.<span class="fn">createPublicKey</span>(publicKey).<span class="fn">export</span>({ format: <span class="str">'jwk'</span> });
+<span class="kw">const</span> PUBLIC_JWK = { kty: <span class="str">'RSA'</span>, use: <span class="str">'sig'</span>, alg: <span class="str">'RS256'</span>, kid: <span class="str">'oidc-key-1'</span>, n, e };</code></pre>
+  </div>
+
+  <h3>The 6-point JWT verification checklist</h3>
+  <p>When your app receives an ID Token, all six of these must pass:</p>
+
+  <ul class="checklist">
+    <li><span class="ci ci-ok">✓ 1</span><span><strong>Signature is valid</strong> — verify using the OP's public key fetched from <code>jwks_uri</code>. If the signature fails, reject immediately — the token may have been tampered with.</span></li>
+    <li><span class="ci ci-ok">✓ 2</span><span><strong><code>iss</code> matches expected issuer</strong> — prevents tokens from a different OP being accepted. Hardcode the expected issuer URL.</span></li>
+    <li><span class="ci ci-ok">✓ 3</span><span><strong><code>aud</code> matches your client_id</strong> — prevents tokens issued for other apps being replayed at yours. For Access Tokens, <code>aud</code> must equal your API's URL.</span></li>
+    <li><span class="ci ci-ok">✓ 4</span><span><strong><code>exp</code> is in the future</strong> — the token has not expired. Allow ~60 seconds of clock skew between servers.</span></li>
+    <li><span class="ci ci-ok">✓ 5</span><span><strong><code>nonce</code> matches</strong> (ID Token only) — must equal the nonce you generated in step 1. Prevents an attacker from replaying an old ID Token to hijack a new session.</span></li>
+    <li><span class="ci ci-ok">✓ 6</span><span><strong><code>iat</code> is reasonable</strong> — the token was issued recently. Optional but defends against stale tokens that slipped through expiry checks.</span></li>
+  </ul>
+</div>
+
+
+<!-- ═══════ SECTION 8 ═══════ -->
+<div class="section" id="s8">
+  <span class="s-num">08 / 11</span>
+  <h2>PKCE — The Clever Security Trick</h2>
+
+  <p>PKCE stands for <em>Proof Key for Code Exchange</em>. Pronounced "pixie." It sounds intimidating. The idea is simple.</p>
+
+  <p><strong>The attack it prevents:</strong> In step 4 of the flow, the authorization code travels through the browser's URL bar. On mobile, a malicious app registered to handle the same redirect URL scheme could intercept it. Even on the web, the URL is visible in browser history, server logs, and referrer headers. An attacker who steals the code wants to exchange it for tokens at the token endpoint.</p>
+
+  <div class="analogy">
+    <div class="analogy-label">🔐 Analogy — The Gym Locker Commitment</div>
+    <p>You're at the gym. You find a good locker but your padlock is in your bag in the car. You want to claim the locker now. So you do something clever: you take a <strong>photo of your padlock</strong> and tape it to the locker door. Anyone can see which locker is "claimed" — but they can't fake the claim because they'd need to produce the actual padlock matching the photo.</p>
+    <p>When you return with your padlock, you prove you're the same person who claimed the locker. The photo (code_challenge) is the public commitment. The padlock (code_verifier) is the private proof. An attacker who just saw the photo can't manufacture the padlock.</p>
+  </div>
+
+  <h3>How it works — mathematically simple</h3>
+
+  <div class="pkce-flow">
+    <div class="pkce-box">
+      <div class="pkce-label">Step 1 — generate a random secret</div>
+      <div class="pkce-value">code_verifier = randomBytes(32).toString('base64url')
+→ "LKWALyFgdzrQqy1FnR40g893..."</div>
+      <p style="font-size:.85rem;color:var(--ink2);margin-top:.75rem;margin-bottom:0">Kept secret by your app. Never sent anywhere yet. Stored in memory or session.</p>
+    </div>
+    <div class="pkce-box">
+      <div class="pkce-label">Step 2 — create a one-way hash of it</div>
+      <div class="pkce-value">code_challenge = base64url(SHA256(code_verifier))
+→ "QSyD2uyZ3mj1GiBgF37OHT49..."</div>
+      <p style="font-size:.85rem;color:var(--ink2);margin-top:.75rem;margin-bottom:0">SHA256 is a one-way function. You can compute the hash from the secret, but you can NEVER reverse it to get the secret back.</p>
+    </div>
+  </div>
+
+  <ul style="margin:0 0 1.5rem">
+    <li><strong>In the /authorize request</strong> — send only the <code>code_challenge</code>. The OP stores it alongside the auth code it issues.</li>
+    <li><strong>In the /token request</strong> — send the original <code>code_verifier</code>. The OP recomputes <code>SHA256(code_verifier)</code> and checks it matches the stored challenge.</li>
+  </ul>
+
+  <p>If an attacker intercepts the code, they don't have the <code>code_verifier</code> — it was never transmitted. They cannot reconstruct it from the <code>code_challenge</code> because SHA256 is irreversible. The stolen code is worthless.</p>
+
+  <div class="code-wrap">
+    <div class="code-label">PKCE verification — the 5 critical lines in token.js</div>
+    <pre><code><span class="cm">// The attacker stole the code. But they don't have code_verifier.
+// This check stops them completely:</span>
+<span class="kw">const</span> computed = crypto
+  .<span class="fn">createHash</span>(<span class="str">'sha256'</span>)
+  .<span class="fn">update</span>(code_verifier)      <span class="cm">// the verifier the RP just sent us</span>
+  .<span class="fn">digest</span>(<span class="str">'base64url'</span>);
+
+<span class="cm">// codeData.codeChallenge = what we stored when the code was issued</span>
+<span class="kw">if</span> (computed !== codeData.codeChallenge) {
+  <span class="kw">return</span> res.<span class="fn">status</span>(<span class="num">400</span>).<span class="fn">json</span>({
+    error: <span class="str">'invalid_grant'</span>,
+    error_description: <span class="str">'PKCE verification failed'</span>
+  });
+}</code></pre>
+  </div>
+
+  <div class="callout c-green">
+    <div class="callout-label">Why PKCE is Now Required for Everyone</div>
+    <p>PKCE was originally designed for mobile apps that can't safely store a <code>client_secret</code>. But RFC 9700 (2025) now recommends PKCE for all OAuth/OIDC flows — including server-side apps with a client_secret — because it adds defense in depth at essentially zero cost. Our implementation requires it. Reject flows without a <code>code_challenge</code>.</p>
+  </div>
+</div>
+
+
+<!-- ═══════ SECTION 9 ═══════ -->
+<div class="section" id="s9">
+  <span class="s-num">09 / 11</span>
+  <h2>Scopes — Asking Only for What You Need</h2>
+
+  <p>Scopes are permission strings you include in the authorization request. They serve two purposes: they tell the user what data the app wants (consent screen), and they control which claims end up in the resulting tokens.</p>
+
+  <div class="analogy">
+    <div class="analogy-label">🩺 Analogy — A New Doctor's Intake Form</div>
+    <p>When you visit a new dentist, they give you a health intake form. But a good dentist's form asks only about oral health, medications that affect bleeding, and allergies — not your mental health history, your reproductive health, or your childhood traumas.</p>
+    <p>Scopes work the same way. Your app should ask for the minimum it needs. Users see a shorter consent list, you store less sensitive data, and the blast radius of a breach is smaller. A shopping app needs <code>email</code> for receipts. It doesn't need access to the user's Google Calendar.</p>
+  </div>
+
+  <table class="scope-table">
+    <tr>
+      <th>Scope</th>
+      <th>What it unlocks</th>
+      <th>When to request it</th>
+    </tr>
+    <tr>
+      <td><span class="scope-name">openid</span></td>
+      <td>Required. Triggers OIDC mode. Issues an ID Token with at minimum the <code>sub</code> claim.</td>
+      <td>Always. Without this, you're doing plain OAuth, not OIDC — no ID Token is issued.</td>
+    </tr>
+    <tr>
+      <td><span class="scope-name">profile</span></td>
+      <td>Adds <code>name</code>, <code>given_name</code>, <code>family_name</code>, <code>picture</code>, <code>locale</code>, <code>updated_at</code></td>
+      <td>When you need to display the user's name or avatar in your UI.</td>
+    </tr>
+    <tr>
+      <td><span class="scope-name">email</span></td>
+      <td>Adds <code>email</code> and <code>email_verified</code></td>
+      <td>When you need to contact the user, use email as display name, or send receipts.</td>
+    </tr>
+    <tr>
+      <td><span class="scope-name">offline_access</span></td>
+      <td>Issues a Refresh Token. Enables silent session renewal.</td>
+      <td>Only when users need long-lived sessions. Not appropriate for high-security contexts.</td>
+    </tr>
+    <tr>
+      <td><span class="scope-name">read:orders</span></td>
+      <td>Custom scope. Grants read access to orders in the Orders API.</td>
+      <td>For resource-server-specific permissions. Define these in your Auth Service, check them in your API.</td>
+    </tr>
+    <tr>
+      <td><span class="scope-name">admin</span></td>
+      <td>Custom scope. Grants admin-level access.</td>
+      <td>Only issue to admin clients. Your API checks <code>scope.includes('admin')</code> before privileged operations.</td>
+    </tr>
+  </table>
+
+  <p>In our Auth Service, scopes are filtered during the auth code issuance — if a client requests a scope it wasn't registered for, it's silently dropped. When the Orders API receives an Access Token, it reads the <code>scope</code> claim to decide which endpoints to unlock:</p>
+
+  <div class="code-wrap">
+    <div class="code-label">How an API checks scopes</div>
+    <pre><code><span class="kw">function</span> <span class="fn">requireScope</span>(requiredScope) {
+  <span class="kw">return</span> (req, res, next) => {
+    <span class="kw">const</span> grantedScopes = req.tokenClaims.scope.<span class="fn">split</span>(<span class="str">' '</span>);
+    <span class="kw">if</span> (!grantedScopes.<span class="fn">includes</span>(requiredScope)) {
+      <span class="kw">return</span> res.<span class="fn">status</span>(<span class="num">403</span>).<span class="fn">json</span>({
+        error: <span class="str">'insufficient_scope'</span>,
+        required: requiredScope
+      });
+    }
+    <span class="fn">next</span>();
+  };
+}
+
+<span class="cm">// Usage: only tokens with read:orders can access this route</span>
+app.<span class="fn">get</span>(<span class="str">'/api/orders'</span>, <span class="fn">requireAuth</span>, <span class="fn">requireScope</span>(<span class="str">'read:orders'</span>), handler);</code></pre>
+  </div>
+</div>
+
+
+<!-- ═══════ SECTION 10 ═══════ -->
+<div class="section" id="s10">
+  <span class="s-num">10 / 11</span>
+  <h2>Implementation Walkthrough</h2>
+
+  <p>We built a complete OIDC auth service from scratch. Here's how every file maps to the concepts in this guide.</p>
+
+  <h3>Service architecture</h3>
+
+  <table class="cmp-table">
+    <tr><th>Service</th><th>Port</th><th>Role</th><th>Key file</th></tr>
+    <tr><td><strong>Auth Service</strong></td><td>3001</td><td>OpenID Provider — handles login, issues tokens, publishes JWKS</td><td><code>src/server.js</code></td></tr>
+    <tr><td><strong>Orders API</strong></td><td>3002</td><td>Resource Server — validates Bearer tokens, returns data</td><td><code>demo/orders-api.js</code></td></tr>
+    <tr><td><strong>ShopApp</strong></td><td>simulated</td><td>Relying Party — drives the OIDC flow as a client</td><td><code>demo/simulate-flow.js</code></td></tr>
+  </table>
+
+  <h3>Every endpoint explained</h3>
+
+  <div class="ep-list">
+    <div class="ep">
+      <span class="ep-badge ep-get">GET</span>
+      <div>
+        <span class="ep-path">/.well-known/openid-configuration</span>
+        <span class="ep-desc">The discovery document. Every OIDC client fetches this first. Returns all endpoints and capabilities. <strong>File:</strong> src/routes/discovery.js</span>
+      </div>
+    </div>
+    <div class="ep">
+      <span class="ep-badge ep-get">GET</span>
+      <div>
+        <span class="ep-path">/.well-known/jwks.json</span>
+        <span class="ep-desc">The public key set. Any service can fetch this to verify JWT signatures without calling back to us. Returns the RSA public key in JWK format. <strong>File:</strong> src/routes/jwks.js</span>
+      </div>
+    </div>
+    <div class="ep">
+      <span class="ep-badge ep-get">GET</span>
+      <div>
+        <span class="ep-path">/authorize</span>
+        <span class="ep-desc">Validates the authorization request (client, redirect_uri, PKCE, scopes) then renders the login form with all OIDC parameters embedded as hidden fields. <strong>File:</strong> src/routes/authorize.js</span>
+      </div>
+    </div>
+    <div class="ep">
+      <span class="ep-badge ep-post">POST</span>
+      <div>
+        <span class="ep-path">/authorize</span>
+        <span class="ep-desc">Processes the login form. Authenticates credentials, filters requested scopes to allowed ones, issues a one-time 10-minute auth code, redirects to the RP with ?code=...&state=... <strong>File:</strong> src/routes/authorize.js</span>
+      </div>
+    </div>
+    <div class="ep">
+      <span class="ep-badge ep-post">POST</span>
+      <div>
+        <span class="ep-path">/token</span>
+        <span class="ep-desc">Handles two grant types: <code>authorization_code</code> (validates PKCE, client_secret, issues all three tokens) and <code>refresh_token</code> (rotates refresh token, issues new access token). Most security-critical file. <strong>File:</strong> src/routes/token.js</span>
+      </div>
+    </div>
+    <div class="ep">
+      <span class="ep-badge ep-get">GET</span>
+      <div>
+        <span class="ep-path">/userinfo</span>
+        <span class="ep-desc">Returns the authenticated user's profile claims based on what scopes were granted. Requires a valid Bearer Access Token. Use this when you need fresh user data at runtime. <strong>File:</strong> src/routes/userinfo.js</span>
+      </div>
+    </div>
+  </div>
+
+  <h3>The most important design decision in the code</h3>
+
+  <p>In <code>src/tokens.js</code>, notice that the ID Token and Access Token have different <code>aud</code> values:</p>
+
+  <div class="code-wrap">
+    <div class="code-label">src/tokens.js — aud is different for each token type</div>
+    <pre><code><span class="cm">// ID Token: audience is the Relying Party (the app logging you in)</span>
+<span class="kw">const</span> idClaims = {
+  iss: ISSUER,
+  sub: user.id,
+  <span class="key">aud: clientId</span>,        <span class="cm">// → "shop-app"</span>
+  nonce,
+  email: user.email,    <span class="cm">// scope-gated</span>
+};
+
+<span class="cm">// Access Token: audience is the Resource Server (the API)</span>
+<span class="kw">const</span> accessClaims = {
+  iss: ISSUER,
+  sub: user.id,
+  <span class="key">aud: 'http://localhost:3002'</span>,  <span class="cm">// → the Orders API URL</span>
+  scope: scopes.<span class="fn">join</span>(<span class="str">' '</span>),
+  jti: crypto.<span class="fn">randomUUID</span>(),    <span class="cm">// unique ID for revocation</span>
+};</code></pre>
+  </div>
+
+  <p>This means: if you accidentally send the ID Token to the Orders API, it gets rejected because <code>aud !== "http://localhost:3002"</code>. The wrong token for the wrong audience fails cryptographic validation. Security through design, not convention.</p>
+
+  <h3>Auth codes are one-time use</h3>
+
+  <p>In <code>src/store.js</code>, auth codes are marked <code>used: true</code> the moment they're consumed. Any subsequent attempt with the same code returns null. This prevents code-replay attacks:</p>
+
+  <div class="code-wrap">
+    <div class="code-label">src/store.js — enforcing one-time use</div>
+    <pre><code><span class="kw">function</span> <span class="fn">consumeAuthCode</span>(code) {
+  <span class="kw">const</span> entry = authCodes.<span class="fn">get</span>(code);
+  <span class="kw">if</span> (!entry)        <span class="kw">return null</span>;  <span class="cm">// unknown</span>
+  <span class="kw">if</span> (entry.used)    <span class="kw">return null</span>;  <span class="cm">// replay attempt — reject</span>
+  <span class="kw">if</span> (Date.<span class="fn">now</span>() > entry.expiresAt) {
+    authCodes.<span class="fn">delete</span>(code);
+    <span class="kw">return null</span>;                  <span class="cm">// expired</span>
+  }
+  entry.used = <span class="kw">true</span>;             <span class="cm">// mark consumed — irreversible</span>
+  <span class="kw">return</span> entry;
+}</code></pre>
+  </div>
+
+  <h3>Running the demo</h3>
+
+  <div class="code-wrap">
+    <div class="code-label">Quick start</div>
+    <pre><code>npm install
+npm run demo
+
+<span class="cm"># Runs the complete 9-step OIDC flow and prints each step:
+# Step 1  — Fetches discovery document
+# Step 2  — Generates PKCE code_verifier + code_challenge
+# Step 3  — Builds the authorization URL
+# Step 4  — Submits Alice's login credentials
+# Step 5  — Validates state (CSRF check)
+# Step 6  — Exchanges code for tokens (server-side, with PKCE)
+# Step 7  — Decodes + verifies the ID Token claims
+# Step 8  — Fetches user profile from /userinfo
+# Step 9  — Calls Orders API with Bearer Access Token
+# Step 10 — Uses Refresh Token to silently renew Access Token</span></code></pre>
+  </div>
+</div>
+
+
+<!-- ═══════ SECTION 11 ═══════ -->
+<div class="section" id="s11">
+  <span class="s-num">11 / 11</span>
+  <h2>What to Add Before Going to Production</h2>
+
+  <p>Our implementation is complete and correct for learning. Here's what stands between it and production-readiness:</p>
+
+  <h4>Security — required</h4>
+  <ul class="checklist">
+    <li><span class="ci ci-must">!</span><span><strong>Hash passwords with bcrypt or Argon2.</strong> Plain-text password storage is never acceptable. Replace the equality check in <code>store.js</code> with <code>await bcrypt.compare(input, storedHash)</code>.</span></li>
+    <li><span class="ci ci-must">!</span><span><strong>Force HTTPS everywhere.</strong> Tokens and codes in transit over plain HTTP are interceptable. Use Let's Encrypt — it's free and automated.</span></li>
+    <li><span class="ci ci-must">!</span><span><strong>Rate limit login attempts.</strong> Use <code>express-rate-limit</code>: maximum 5 POST /authorize failures per IP per 15 minutes. Add progressive delays and CAPTCHA for repeated failures.</span></li>
+    <li><span class="ci ci-must">!</span><span><strong>Set secure, httpOnly, SameSite cookies</strong> for session tokens and refresh tokens stored in the browser. Never expose refresh tokens to JavaScript.</span></li>
+  </ul>
+
+  <h4>Persistence — required</h4>
+  <ul class="checklist">
+    <li><span class="ci ci-must">!</span><span><strong>Replace in-memory Maps with a database.</strong> Use PostgreSQL for users and clients. Use Redis for auth codes and refresh tokens (built-in TTL handles expiry automatically).</span></li>
+    <li><span class="ci ci-must">!</span><span><strong>Persist the RSA key pair.</strong> Currently it regenerates on every restart, invalidating all issued tokens. Store the private key in AWS Secrets Manager, HashiCorp Vault, or at minimum an environment variable.</span></li>
+  </ul>
+
+  <h4>OIDC spec completeness — recommended</h4>
+  <ul class="checklist">
+    <li><span class="ci ci-warn">+</span><span><strong>Token revocation endpoint</strong> (<code>POST /token/revoke</code>, RFC 7009) — lets RPs explicitly invalidate tokens on logout. Without this, tokens remain valid until expiry even after logout.</span></li>
+    <li><span class="ci ci-warn">+</span><span><strong>Token introspection</strong> (<code>POST /token/introspect</code>, RFC 7662) — lets Resource Servers check whether an opaque Access Token is still valid. Useful for non-JWT tokens.</span></li>
+    <li><span class="ci ci-warn">+</span><span><strong>Consent screen</strong> — show users exactly what data the app is requesting and let them deny individual scopes. Required if your OP serves third-party apps.</span></li>
+    <li><span class="ci ci-warn">+</span><span><strong>Key rotation</strong> — periodically generate new signing keys. Keep the old key in <code>/jwks.json</code> briefly for in-flight tokens. Use the <code>kid</code> header claim to match tokens to the right key.</span></li>
+    <li><span class="ci ci-warn">+</span><span><strong>Multi-factor authentication</strong> — TOTP (authenticator apps), WebAuthn/Passkeys, or SMS codes. The consent form is the right place to trigger MFA challenges.</span></li>
+  </ul>
+
+  <h4>Should you build your own for production?</h4>
+
+  <p>Building from scratch (as we did) is the best way to truly understand OIDC. For production systems serving real users, consider battle-tested alternatives:</p>
+
+  <table class="cmp-table">
+    <tr><th>Provider</th><th>Type</th><th>Best for</th></tr>
+    <tr><td><strong>Keycloak</strong></td><td>Self-hosted, open source</td><td>Full control, on-premise, enterprise features</td></tr>
+    <tr><td><strong>Auth0</strong></td><td>SaaS, freemium</td><td>Fast setup, managed infrastructure, startups</td></tr>
+    <tr><td><strong>Ory Hydra</strong></td><td>Self-hosted, open source</td><td>Bring your own UI, headless, microservices</td></tr>
+    <tr><td><strong>Zitadel</strong></td><td>Self-hosted or SaaS</td><td>Modern developer experience, good defaults</td></tr>
+    <tr><td><strong>node-oidc-provider</strong></td><td>npm library</td><td>Custom Node.js OP with production-ready foundations</td></tr>
+  </table>
+
+  <p>Now that you understand OIDC at implementation level, you can configure any of these intelligently. You'll know why each option exists, what the security tradeoffs are, and what to look for in their documentation.</p>
+</div>
+
+<hr class="divider">
+
+<!-- ═══════ SUMMARY ═══════ -->
+<div style="padding:3rem 0">
+  <h3 style="font-family:var(--serif);font-size:2rem;font-weight:400;margin-bottom:1.2rem">The Mental Model — Three Sentences</h3>
+
+  <div class="callout c-green" style="margin-bottom:2rem">
+    <div class="callout-label">Summary</div>
+    <p>Your app sends users to a trusted <strong>Auth Service</strong> to log in — they authenticate there, not with you. The Auth Service hands back a <strong>signed ID Token</strong> (proof of identity, for your app) and an <strong>Access Token</strong> (proof of permission, for your APIs). Your APIs verify the Access Token locally using the Auth Service's public key, with no round-trip needed.</p>
+  </div>
+
+  <h4>The three secrets that make it secure</h4>
+  <ol style="padding-left:1.6rem">
+    <li style="margin-bottom:.8rem"><strong>The private key never leaves the Auth Service</strong> — tokens can be verified anywhere in the world, without phoning home. Tokens are self-contained.</li>
+    <li style="margin-bottom:.8rem"><strong>The client_secret and code_verifier never leave your backend</strong> — a stolen auth code is worthless without both. The browser only ever sees the temporary, one-time code.</li>
+    <li style="margin-bottom:.8rem"><strong>Each token has exactly one audience</strong> — the ID Token is for your app, the Access Token is for your API. They can't be substituted. Security through cryptographic binding, not convention.</li>
+  </ol>
+</div>
+
+<p style="color:var(--ink3);font-size:.85rem;border-top:1px solid var(--border);padding-top:1.5rem;font-family:var(--mono)">
+  companion implementation — run <span style="color:var(--accent)">npm run demo</span> to see every concept in this guide execute live across 9 steps.
+</p>
+
+</div><!-- /page -->
+</body>
+</html>

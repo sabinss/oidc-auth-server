@@ -1,0 +1,232 @@
+
+<h2 class="sr-only">Interactive explorer for Google's OIDC discovery document — click any field to see what it does and why it exists</h2>
+
+<style>
+.wrap{padding:1rem 0 2rem}
+.intro{font-size:13px;color:var(--color-text-secondary);margin-bottom:1.25rem;line-height:1.6}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem}
+.well-known-box{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;grid-column:1/-1}
+.wk-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--color-text-tertiary);margin-bottom:.4rem}
+.wk-url{font-family:var(--font-mono);font-size:12px;color:var(--color-text-info);word-break:break-all;line-height:1.6}
+.wk-why{font-size:12px;color:var(--color-text-secondary);margin-top:.5rem;line-height:1.55}
+.section-label{font-size:11px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;color:var(--color-text-tertiary);margin:1.25rem 0 .6rem;display:flex;align-items:center;gap:.5rem}
+.section-label::after{content:'';flex:1;height:0.5px;background:var(--color-border-tertiary)}
+.field-list{display:flex;flex-direction:column;gap:.4rem}
+.field-btn{display:flex;align-items:center;gap:.75rem;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:.6rem .9rem;cursor:pointer;text-align:left;transition:border-color .15s,background .15s;width:100%}
+.field-btn:hover{background:var(--color-background-primary);border-color:var(--color-border-secondary)}
+.field-btn.active{background:var(--color-background-primary);border-color:var(--color-border-primary)}
+.field-key{font-family:var(--font-mono);font-size:11.5px;color:var(--color-text-info);min-width:170px;flex-shrink:0}
+.field-preview{font-size:11.5px;color:var(--color-text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.field-chevron{font-size:10px;color:var(--color-text-tertiary);flex-shrink:0;transition:transform .15s}
+.field-btn.active .field-chevron{transform:rotate(90deg)}
+.detail-panel{background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-top:.5rem;display:none}
+.detail-panel.open{display:block}
+.dp-name{font-family:var(--font-mono);font-size:12px;color:var(--color-text-info);margin-bottom:.35rem}
+.dp-val{font-family:var(--font-mono);font-size:11px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:6px;padding:.4rem .7rem;color:var(--color-text-secondary);word-break:break-all;line-height:1.6;margin-bottom:.75rem}
+.dp-what{font-size:13px;color:var(--color-text-primary);line-height:1.65;margin-bottom:.6rem}
+.dp-use{font-size:12px;color:var(--color-text-secondary);background:var(--color-background-secondary);border-left:2px solid var(--color-border-info);padding:.5rem .75rem;border-radius:0 6px 6px 0;line-height:1.6}
+.dp-use-label{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--color-text-info);margin-bottom:.25rem}
+.dp-tags{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.6rem}
+.dp-tag{font-size:10px;padding:.15rem .5rem;border-radius:4px;font-family:var(--font-mono)}
+.dp-tag-blue{background:var(--color-background-info);color:var(--color-text-info);border:0.5px solid var(--color-border-info)}
+.dp-tag-green{background:var(--color-background-success);color:var(--color-text-success);border:0.5px solid var(--color-border-success)}
+.dp-tag-amber{background:var(--color-background-warning);color:var(--color-text-warning);border:0.5px solid var(--color-border-warning)}
+</style>
+
+<div class="wrap">
+
+<div class="well-known-box">
+  <div class="wk-label">The .well-known standard (RFC 8615)</div>
+  <div class="wk-url">https://accounts.google.com/.well-known/openid-configuration</div>
+  <div class="wk-why">The <code style="font-size:11px">.well-known/</code> path is a reserved URL prefix (RFC 8615, 2019). Any server can publish standardized machine-readable metadata here without touching its main URL namespace. OIDC uses it so that any client library can point at one URL — the issuer — and auto-discover every endpoint, algorithm, and capability without any manual configuration. Google, Auth0, your own Keycloak, and our demo service all publish this at the exact same path.</div>
+</div>
+
+<div class="section-label">Identity &amp; endpoints</div>
+<div class="field-list" id="fields-identity"></div>
+
+<div class="section-label">Token &amp; signing</div>
+<div class="field-list" id="fields-tokens"></div>
+
+<div class="section-label">Protocol capabilities</div>
+<div class="field-list" id="fields-caps"></div>
+
+<div class="section-label">Claims &amp; grant types</div>
+<div class="field-list" id="fields-grants"></div>
+
+</div>
+
+<script>
+const FIELDS = {
+  identity: [
+    {
+      key: "issuer",
+      val: `"https://accounts.google.com"`,
+      what: "The canonical name of this OpenID Provider — a URL that uniquely identifies it. Every token this OP issues will have <code>\"iss\": \"https://accounts.google.com\"</code> inside it. Your app hardcodes this value and checks it on every token received.",
+      use: "When your app receives an ID Token, it verifies that <code>iss</code> exactly equals this string. A token claiming to be from Google but with a different issuer is either forged or from a different provider. Always validate.",
+      tags: ["required","verified-on-every-token","hardcode-in-your-app"]
+    },
+    {
+      key: "authorization_endpoint",
+      val: `"https://accounts.google.com/o/oauth2/v2/auth"`,
+      what: "The URL your app redirects the user's browser to when they click 'Login with Google'. The user's browser navigates here with your <code>client_id</code>, <code>redirect_uri</code>, <code>scope</code>, and PKCE parameters. Google shows its login form here — your app never sees the password.",
+      use: "Build the redirect URL: <code>authorization_endpoint + '?response_type=code&client_id=...&redirect_uri=...&scope=openid+email&state=...&code_challenge=...&code_challenge_method=S256'</code>. Redirect the user's browser to this constructed URL.",
+      tags: ["browser-redirect","step-2-of-flow","never-called-server-side"]
+    },
+    {
+      key: "token_endpoint",
+      val: `"https://oauth2.googleapis.com/token"`,
+      what: "The URL your backend server POSTs to in order to exchange the authorization code for tokens. This is a server-to-server call — never from the browser. You send the code, your client_secret, and the PKCE code_verifier. Google responds with the ID Token, Access Token, and optionally a Refresh Token.",
+      use: "Called by your backend only: <code>POST token_endpoint</code> with <code>grant_type=authorization_code&code=...&client_secret=...&code_verifier=...</code>. Also used for <code>grant_type=refresh_token</code> when renewing silently.",
+      tags: ["server-side-only","never-in-browser","secret-stays-here"]
+    },
+    {
+      key: "userinfo_endpoint",
+      val: `"https://openidconnect.googleapis.com/v1/userinfo"`,
+      what: "An API endpoint that returns the authenticated user's profile information. You call it with a valid Access Token in the Authorization header. Returns fresh profile data — useful when you need up-to-date claims at runtime, separate from what's baked into the (possibly cached) ID Token.",
+      use: "When you need the user's current name/email/picture during a session: <code>GET userinfo_endpoint</code> with header <code>Authorization: Bearer &lt;access_token&gt;</code>. Returns JSON with <code>sub</code>, <code>email</code>, <code>name</code>, <code>picture</code> based on granted scopes.",
+      tags: ["runtime-profile-fetch","requires-access-token","scope-gated"]
+    },
+    {
+      key: "jwks_uri",
+      val: `"https://www.googleapis.com/oauth2/v3/certs"`,
+      what: "The URL where Google publishes its public signing keys in JWKS (JSON Web Key Set) format. Any service that receives a JWT from Google fetches this URL to get the public key, then uses it to verify the token's signature — locally, with no extra round-trip to Google.",
+      use: "Fetch this once at app startup and cache it (or use a library that does this automatically). When a JWT arrives, read its <code>kid</code> header, find the matching key in the JWKS, and verify the signature. This is how the Orders API validates tokens without calling back to Google.",
+      tags: ["public-keys","signature-verification","cache-and-refresh"]
+    },
+    {
+      key: "device_authorization_endpoint",
+      val: `"https://oauth2.googleapis.com/device/code"`,
+      what: "The starting point for the Device Authorization Grant (RFC 8628). Used when a device can't open a browser — like a TV, CLI tool, or IoT device. The device calls this endpoint to get a code, then displays it to the user who types it on their phone/laptop to complete login.",
+      use: "For CLI tools or smart TVs: POST here to get a <code>device_code</code> and <code>user_code</code>. Display the user_code and a verification URL to the user. Poll the <code>token_endpoint</code> until the user finishes on their other device. Used by tools like <code>gcloud auth login</code>.",
+      tags: ["device-flow","no-browser-needed","cli-and-tv"]
+    },
+    {
+      key: "revocation_endpoint",
+      val: `"https://oauth2.googleapis.com/revoke"`,
+      what: "The URL for revoking a token. Call this when a user logs out to invalidate their Access Token or Refresh Token immediately — before it naturally expires. Without this, a stolen token remains valid until expiry even after the user logs out.",
+      use: "On logout: <code>POST revocation_endpoint</code> with <code>token=&lt;refresh_token&gt;</code>. Revokes the token and invalidates all Access Tokens derived from it. Best practice is to revoke the refresh token on logout so the session can't be silently renewed.",
+      tags: ["logout","security","token-invalidation"]
+    },
+  ],
+  tokens: [
+    {
+      key: "id_token_signing_alg_values_supported",
+      val: `["RS256"]`,
+      what: "The cryptographic algorithms Google uses to sign ID Tokens. RS256 means RSA signature with SHA-256 hash. Google uses its private key to create the signature; you verify it with the matching public key from <code>jwks_uri</code>. This asymmetric design means only Google can create valid tokens but anyone can verify them.",
+      use: "When calling <code>jwt.verify()</code>, always specify <code>algorithms: ['RS256']</code> explicitly — never allow 'none' or symmetric algorithms. Accepting 'none' is a critical vulnerability that has been exploited in the wild.",
+      tags: ["RS256","asymmetric","algorithm-whitelist"]
+    },
+    {
+      key: "token_endpoint_auth_methods_supported",
+      val: `["client_secret_post", "client_secret_basic"]`,
+      what: "How your app identifies itself to the token endpoint. <code>client_secret_post</code>: send <code>client_id</code> and <code>client_secret</code> as POST body parameters. <code>client_secret_basic</code>: send them as HTTP Basic Auth header. Both carry the same secret — it's just packaging.",
+      use: "For server-side apps: pick one and be consistent. <code>client_secret_post</code> is simpler for most frameworks. The secret is the proof that the code exchange is coming from your server and not an attacker who intercepted the auth code in the browser URL.",
+      tags: ["client-authentication","server-side","secret-proof"]
+    },
+    {
+      key: "subject_types_supported",
+      val: `["public"]`,
+      what: "Controls whether the <code>sub</code> (user ID) in tokens is the same across all apps or unique per app. <code>public</code> means Google returns the same <code>sub</code> for Alice regardless of which Google-connected app she uses. The alternative (<code>pairwise</code>) would give each app a different ID for the same user to prevent cross-app tracking.",
+      use: "With <code>public</code>, Alice's Google <code>sub</code> is stable and consistent. Store this as your permanent user identifier — not the email (which users can change). Never use the email address as a primary key.",
+      tags: ["user-id","stable-identifier","use-sub-not-email"]
+    },
+  ],
+  caps: [
+    {
+      key: "response_types_supported",
+      val: `["code", "token", "id_token", "code token", "code id_token", ...]`,
+      what: "The response types Google supports in the <code>/authorize</code> request. <code>code</code> is the Authorization Code Flow (what you should use — tokens stay on the server). <code>token</code> and <code>id_token</code> are the Implicit Flow (deprecated — tokens travel in the URL fragment, visible to the browser). The combinations are mostly legacy.",
+      use: "Always use <code>response_type=code</code>. The Implicit Flow (<code>response_type=token</code> or <code>id_token</code>) is deprecated in OAuth 2.1 and OIDC best current practices. It was designed for SPAs before PKCE existed — PKCE with the code flow is the secure modern replacement.",
+      tags: ["use-code-only","implicit-deprecated","security"]
+    },
+    {
+      key: "response_modes_supported",
+      val: `["query", "fragment", "form_post"]`,
+      what: "How the auth code is delivered back to your redirect URI after login. <code>query</code>: appended to the URL as ?code=... (visible in server logs, referrer headers). <code>fragment</code>: appended after # (stays in the browser, not sent to server). <code>form_post</code>: sent via a hidden HTML form POST — the most secure option.",
+      use: "Default is <code>query</code> for the code flow — acceptable since the code is short-lived and PKCE protects it. Use <code>form_post</code> for high-security contexts (the code never appears in logs or referrer headers). Avoid <code>fragment</code> for server-rendered apps.",
+      tags: ["code-delivery","form_post-is-safest","logs"]
+    },
+    {
+      key: "code_challenge_methods_supported",
+      val: `["plain", "S256"]`,
+      what: "PKCE hash algorithms Google accepts. <code>S256</code>: SHA256(code_verifier) — secure. <code>plain</code>: no hashing, code_challenge equals code_verifier — insecure (an interceptor who gets the challenge can immediately use the code). Google lists both but you should always use S256.",
+      use: "Always use <code>code_challenge_method=S256</code>. Never use <code>plain</code> — it provides zero protection against interceptors. Our Auth Service implementation only accepts S256 and rejects <code>plain</code> entirely.",
+      tags: ["pkce","S256-only","never-use-plain"]
+    },
+    {
+      key: "authorization_response_iss_parameter_supported",
+      val: "true",
+      what: "Indicates Google supports the <code>iss</code> parameter in the authorization response (the redirect back to your app). This is a newer security feature (RFC 9207) that prevents 'mix-up attacks' where a malicious OP tricks your app into sending its code to the wrong OP. When true, the redirect includes <code>&iss=https://accounts.google.com</code>.",
+      use: "If you support multiple identity providers (e.g. Google AND GitHub), verify that the <code>iss</code> in the callback matches the provider you initiated the flow with. This prevents an attacker from starting a GitHub auth flow but substituting a Google callback.",
+      tags: ["mix-up-attack-prevention","multi-provider","rfc9207"]
+    },
+  ],
+  grants: [
+    {
+      key: "scopes_supported",
+      val: `["openid", "email", "profile"]`,
+      what: "The scopes Google's OIDC endpoint supports. <code>openid</code>: required — triggers OIDC mode and issues an ID Token with at minimum the <code>sub</code> claim. <code>email</code>: adds <code>email</code> and <code>email_verified</code>. <code>profile</code>: adds <code>name</code>, <code>given_name</code>, <code>family_name</code>, <code>picture</code>, <code>locale</code>.",
+      use: "Request the minimum you need. For a simple login: <code>scope=openid email</code>. For a profile card: add <code>profile</code>. Never request more than necessary — users see everything you request on the consent screen. Fewer scopes = more trust.",
+      tags: ["request-minimum","consent-screen","openid-is-required"]
+    },
+    {
+      key: "claims_supported",
+      val: `["aud","email","email_verified","exp","family_name","given_name","iat","iss","name","picture","sub"]`,
+      what: "The exact claims that may appear inside Google's ID Tokens and UserInfo responses. This is the exhaustive list — you cannot get a claim that isn't here (like a phone number or address) from Google's OIDC endpoint. Knowing this list upfront lets you design your user model correctly.",
+      use: "When mapping Google identity to your internal user model: use <code>sub</code> as the permanent primary key (never changes, never reused). Use <code>email</code> as a display identifier (but email can change). Store <code>picture</code> for avatars. <code>email_verified: true</code> means Google has confirmed the email is real.",
+      tags: ["id-token-contents","use-sub-as-pk","email-can-change"]
+    },
+    {
+      key: "grant_types_supported",
+      val: `["authorization_code", "refresh_token", "device_code", "jwt-bearer"]`,
+      what: "The OAuth 2.0 grant types Google supports. <code>authorization_code</code>: the standard web login flow. <code>refresh_token</code>: silently renew access tokens. <code>device_code</code>: for devices without browsers. <code>jwt-bearer</code>: server-to-server calls where a service account signs a JWT assertion and exchanges it for a Google access token — used for backend Google API access without a user.",
+      use: "<code>authorization_code</code> for user login. <code>refresh_token</code> to keep sessions alive. <code>device_code</code> for CLIs/TVs. <code>jwt-bearer</code> for service accounts accessing Google APIs from your backend (like writing to Google Sheets from a cron job, no user involved).",
+      tags: ["web-login","service-accounts","device-flow","silent-renewal"]
+    },
+  ]
+};
+
+let openKey = null;
+
+function renderSection(containerId, fields) {
+  const container = document.getElementById(containerId);
+  fields.forEach(f => {
+    const row = document.createElement('div');
+    row.innerHTML = `
+      <button class="field-btn" id="btn-${f.key}" onclick="toggle('${f.key}')">
+        <span class="field-key">${f.key}</span>
+        <span class="field-preview">${f.val}</span>
+        <span class="field-chevron">▶</span>
+      </button>
+      <div class="detail-panel" id="panel-${f.key}">
+        <div class="dp-name">"${f.key}"</div>
+        <div class="dp-val">${f.val}</div>
+        <div class="dp-what">${f.what}</div>
+        <div class="dp-use">
+          <div class="dp-use-label">How your app uses this</div>
+          ${f.use}
+        </div>
+        <div class="dp-tags">${f.tags.map(t=>`<span class="dp-tag dp-tag-blue">${t}</span>`).join('')}</div>
+      </div>`;
+    container.appendChild(row);
+  });
+}
+
+renderSection('fields-identity', FIELDS.identity);
+renderSection('fields-tokens',   FIELDS.tokens);
+renderSection('fields-caps',     FIELDS.caps);
+renderSection('fields-grants',   FIELDS.grants);
+
+function toggle(key) {
+  const panel = document.getElementById('panel-'+key);
+  const btn   = document.getElementById('btn-'+key);
+  const isOpen = panel.classList.contains('open');
+  if (openKey && openKey !== key) {
+    document.getElementById('panel-'+openKey).classList.remove('open');
+    document.getElementById('btn-'+openKey).classList.remove('active');
+  }
+  panel.classList.toggle('open', !isOpen);
+  btn.classList.toggle('active', !isOpen);
+  openKey = !isOpen ? key : null;
+}
+</script>
